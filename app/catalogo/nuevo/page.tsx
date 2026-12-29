@@ -41,7 +41,18 @@ function Nuevo() {
       <h1>Agregar juego</h1>
       <p style={{ marginTop: 0 }}>Solo el nombre es obligatorio. El resto se puede completar después.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <LecturaCaja onLeido={(d) => { setLeido(d); setVersionForm((n) => n + 1); }} />
+      <LecturaCaja onLeido={(d) => {
+        setLeido((prev) => {
+          const u: Partial<DatosLeidos> = { ...(prev ?? {}) };
+          for (const k of Object.keys(d) as (keyof DatosLeidos)[]) {
+            const actual = u[k];
+            const vacio = actual == null || (Array.isArray(actual) && actual.length === 0);
+            if (vacio) (u as Record<string, unknown>)[k] = d[k];
+          }
+          return u;
+        });
+        setVersionForm((n) => n + 1);
+      }} />
       <FormJuego
         key={versionForm}
         onGuardar={guardar}

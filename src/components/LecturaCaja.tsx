@@ -27,6 +27,7 @@ export default function LecturaCaja({ onLeido }: { onLeido: (d: DatosLeidos) => 
   const [mensaje, setMensaje] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [miniatura, setMiniatura] = useState<string | null>(null);
+  const [fotosLeidas, setFotosLeidas] = useState(0);
 
   useEffect(() => () => { if (miniatura) URL.revokeObjectURL(miniatura); }, [miniatura]);
 
@@ -59,7 +60,8 @@ export default function LecturaCaja({ onLeido }: { onLeido: (d: DatosLeidos) => 
         return;
       }
       onLeido(cuerpo.datos as DatosLeidos);
-      setMensaje("Revisa los datos antes de guardar. Lo que no se leyó quedó vacío.");
+      setFotosLeidas((n) => n + 1);
+      setMensaje("Revisa los datos antes de guardar. Lo que no se leyó quedó vacío. Si quieres, agrega la parte de atrás para completar edad, jugadores y duración.");
     } catch {
       setMensaje("No se pudo leer la caja. Escribe los datos a mano.");
     } finally {
@@ -73,7 +75,7 @@ export default function LecturaCaja({ onLeido }: { onLeido: (d: DatosLeidos) => 
       <p className="lectura-ayuda">Muestra solo la caja, sin estudiantes. La foto no se guarda.</p>
       <div className="lectura-botones">
         <label className="boton boton-grande">
-          <span aria-hidden="true">📷</span> Tomar foto de la caja
+          <span aria-hidden="true">📷</span> {fotosLeidas === 0 ? "Tomar foto de la caja (frente)" : "Agregar foto de la parte de atrás"}
           <input type="file" accept="image/*" capture="environment" onChange={alElegir} disabled={ocupado} className="oculto" />
         </label>
         <label className="boton boton-secundario">

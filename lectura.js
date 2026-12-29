@@ -1,5 +1,7 @@
 // Lógica compartida de la lectura de cajas: prompt y limpieza de la respuesta del modelo.
-export const MODELO = "@cf/meta/llama-3.2-11b-vision-instruct";
+// Modelo configurable. Llama 3.2 Vision exige aceptar licencia ("agree", código 5016).
+// Mistral Small 3.1 no lo exige según su documentación.
+export const MODELO = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 export const MAX_BYTES = 1_500_000;
 export const PROMPT = [
   "Mira la foto de la caja de un juego de mesa.",

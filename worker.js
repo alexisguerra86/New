@@ -26,13 +26,30 @@ async function lectura(request, env) {
   if (foto.byteLength === 0 || foto.byteLength > MAX_BYTES) return json({ error: "La foto es demasiado grande. Intenta con otra." }, 413);
   let salida;
   try {
-    salida = await env.AI.run(MODELO, { prompt: PROMPT, image: [...new Uint8Array(foto)], max_tokens: 400 });
+    salida = await env.AI.run(MODELO, {
+      messages: [
+        { role: "system", content: PROMPT },
+        { role: "user", content: [
+          { type: "text", text: "Lee los datos de esta caja." },
+          { type: "image_url", image_url: { url: "data:image/jpeg;base64," + base64(foto) } },
+        ] },
+      ],
+      max_tokens: 400,
+    });
   } catch (e) {
     return json({ error: "La lectura automática no está disponible ahora. Puedes registrar los datos a mano.", codigo: "IA-01", detalle: detalleError(e) }, 503);
   }
   const limpio = limpiarRespuesta(salida?.response);
   if (limpio.error) return json({ error: limpio.error, codigo: "IA-02" }, 422);
   return json(limpio, 200);
+}
+
+// Imagen en base64 (en trozos para no pasar el límite de argumentos).
+function base64(buf) {
+  const bytes = new Uint8Array(buf);
+  let texto = "";
+  for (let i = 0; i < bytes.length; i += 8192) texto += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(texto);
 }
 
 // Mensaje corto del error del modelo (sin datos de la foto ni del usuario).
@@ -51,7 +68,7 @@ async function diagnostico(request, env) {
   });
   if (!r.ok || (await r.json()) !== "administrador") return json({ error: "Solo administradores." }, 403);
   try {
-    await env.AI.run(MODELO, { prompt: "Responde con la palabra OK.", max_tokens: 5 });
+    await env.AI.run(MODELO, { messages: [{ role: "user", content: "Responde con la palabra OK." }], max_tokens: 5 });
     return json({ ok: true, mensaje: "La IA respondió. El problema no es la conexión." }, 200);
   } catch (e) {
     return json({ ok: false, codigo: "IA-DIAG", detalle: detalleError(e) }, 503);
