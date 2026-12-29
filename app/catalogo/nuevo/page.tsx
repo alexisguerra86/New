@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import FormJuego from "@/components/FormJuego";
+import LecturaCaja, { DatosLeidos } from "@/components/LecturaCaja";
 import { buscarJuegoPorCodigoBarras, crearJuego, validarJuego } from "@/lib/api";
 import { Protegido, PUEDE_EDITAR_CATALOGO, useUsuario } from "@/lib/sesion";
 
@@ -12,6 +13,8 @@ function Nuevo() {
   const { usuario } = useUsuario();
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [leido, setLeido] = useState<Partial<DatosLeidos> | null>(null);
+  const [versionForm, setVersionForm] = useState(0);
 
   if (usuario && !PUEDE_EDITAR_CATALOGO.includes(usuario.rol)) {
     return <p className="error" role="alert">Tu rol no permite agregar juegos.</p>;
@@ -38,7 +41,23 @@ function Nuevo() {
       <h1>Agregar juego</h1>
       <p style={{ marginTop: 0 }}>Solo el nombre es obligatorio. El resto se puede completar después.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <FormJuego onGuardar={guardar} valores={{ codigo_barras: codigoBarras }} textoBoton={enviando ? "Guardando…" : "Guardar juego"} />
+      <LecturaCaja onLeido={(d) => { setLeido(d); setVersionForm((n) => n + 1); }} />
+      <FormJuego
+        key={versionForm}
+        onGuardar={guardar}
+        valores={{
+          codigo_barras: codigoBarras,
+          nombre: leido?.nombre ?? undefined,
+          editorial: leido?.editorial ?? undefined,
+          autores: leido?.autores ?? undefined,
+          edad_min: leido?.edad_min ?? null,
+          edad_max: leido?.edad_max ?? null,
+          jugadores_min: leido?.jugadores_min ?? null,
+          jugadores_max: leido?.jugadores_max ?? null,
+          duracion_min_minutos: leido?.duracion_min_minutos ?? null,
+        }}
+        textoBoton={enviando ? "Guardando…" : "Guardar juego"}
+      />
     </>
   );
 }
