@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import FormJuego from "@/components/FormJuego";
 import LecturaCaja, { DatosLeidos } from "@/components/LecturaCaja";
+import BuscarDatos from "@/components/BuscarDatos";
 import { buscarJuegoPorCodigoBarras, crearJuego, validarJuego } from "@/lib/api";
 import { Protegido, PUEDE_EDITAR_CATALOGO, useUsuario } from "@/lib/sesion";
 
@@ -53,6 +54,22 @@ function Nuevo() {
         });
         setVersionForm((n) => n + 1);
       }} />
+      <BuscarDatos
+        nombreInicial={leido?.nombre ?? ""}
+        onElegir={(d) => {
+          setLeido((prev) => {
+            const u: Partial<DatosLeidos> = { ...(prev ?? {}) };
+            const campos: (keyof DatosLeidos)[] = ["nombre", "editorial", "autores", "edad_min", "edad_max", "jugadores_min", "jugadores_max", "duracion_min_minutos"];
+            for (const k of campos) {
+              const actual = u[k];
+              const vacio = actual == null || (Array.isArray(actual) && actual.length === 0);
+              if (vacio && d[k] != null) (u as Record<string, unknown>)[k] = d[k];
+            }
+            return u;
+          });
+          setVersionForm((n) => n + 1);
+        }}
+      />
       <FormJuego
         key={versionForm}
         onGuardar={guardar}

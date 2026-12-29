@@ -1,6 +1,7 @@
 // Worker del sitio "¡A jugar!": sirve el sitio estático (out/) y la ruta POST /api/lectura.
 // La lectura de cajas exige sesión y rol administrador en Supabase; la foto no se guarda.
 import { limpiarRespuesta, MODELO, MAX_BYTES, PROMPT } from "./lectura.js";
+import { buscarWikidata, buscarBgg } from "./buscar.js";
 
 const json = (cuerpo, estado) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -75,10 +76,33 @@ async function diagnostico(request, env) {
   }
 }
 
+// Búsqueda de datos en fuentes públicas (solo administradores). Nada se inventa.
+async function buscar(request, env) {
+  if (request.method !== "POST") return json({ error: "Método no permitido." }, 405);
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "").trim();
+  if (!token) return json({ error: "Inicia sesión." }, 401);
+  const r = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/rol_actual`, {
+    method: "POST",
+    headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (!r.ok || (await r.json()) !== "administrador") return json({ error: "Tu rol no permite buscar datos." }, 403);
+  const cuerpo = await request.json().catch(() => ({}));
+  const nombre = String(cuerpo.nombre ?? "").trim().slice(0, 120);
+  if (nombre.length < 3) return json({ error: "Escribe al menos 3 letras del nombre." }, 422);
+  try {
+    const [wd, bgg] = await Promise.all([buscarWikidata(nombre), buscarBgg(nombre, env.BGG_TOKEN).catch(() => [])]);
+    return json({ resultados: [...bgg, ...wd], bgg_activo: Boolean(env.BGG_TOKEN) }, 200);
+  } catch {
+    return json({ error: "No se pudo buscar ahora. Escribe los datos a mano.", codigo: "BUS-01" }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/lectura" || url.pathname === "/api/lectura/") return lectura(request, env);
+    if (url.pathname === "/api/buscar" || url.pathname === "/api/buscar/") return buscar(request, env);
     if (url.pathname === "/api/lectura/diagnostico" || url.pathname === "/api/lectura/diagnostico/") return diagnostico(request, env);
     return env.ASSETS.fetch(request);
   },
