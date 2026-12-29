@@ -1,14 +1,19 @@
-# Configuración de Cloudflare Pages para "¡A jugar!".
-# Proyecto: a-jugar-semillero. Sitio estático en out/ y la lectura de cajas en functions/api/lectura.js.
+# Worker "a-jugar-semillero": sitio estático (out/) + POST /api/lectura (Workers AI).
+# El nombre debe coincidir con el que se escribe al crear el Worker en Cloudflare.
 name = "a-jugar-semillero"
-pages_build_output_dir = "out"
+main = "worker.js"
 compatibility_date = "2026-01-01"
 
-# Workers AI para la Function de lectura (plan gratuito, con cuota diaria).
+[assets]
+directory = "./out"
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
+
 [ai]
 binding = "AI"
 
-# Variables públicas (la clave anon es pública; nunca poner claves secretas aquí).
+# Variables públicas (clave anon: pública, no secreta).
 [vars]
 NEXT_PUBLIC_SUPABASE_URL = "https://yplhxmevxojifkiogcrg.supabase.co"
 NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_aNu7kNnAj0l_3IZwoq4b6Q_l1ah9kAK"
