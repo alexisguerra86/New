@@ -196,7 +196,8 @@ async function cambiar(
   if (fila.abierto) {
     return { ok: false, error: "Este ejemplar tiene un préstamo abierto. Primero hay que registrar su devolución." };
   }
-  await client.query("update ejemplares set estado = $1 where id = $2", [estado, fila.id]);
+  const upd = await client.query("update ejemplares set estado = $1 where id = $2", [estado, fila.id]);
+  if (upd.rowCount === 0) return { ok: false, error: "Tu rol no permite cambiar estados de ejemplares." };
   await client.query(
     `insert into historial_ejemplar (ejemplar_id, estado_anterior, estado_nuevo, motivo)
      values ($1, $2, $3, $4)`,

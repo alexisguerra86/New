@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { cerrarSesion } from "@/acciones-sesion";
 import { usuarioActual, type Usuario } from "@/lib/sesion";
+import { NOMBRE_APP, MARCA } from "@/config/marca";
 
 export const metadata: Metadata = {
-  title: "Ludoteca Viva · Semillero Lúdico",
+  title: `${NOMBRE_APP} · ${MARCA}`,
   description: "Gestión de ludotecas escolares",
 };
 
@@ -29,10 +30,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a href="#contenido" className="skip">Saltar al contenido</a>
         <header className="top">
-          <a href="/catalogo" className="marca" aria-label="Ludoteca Viva, inicio del catálogo">
+          <a href="/catalogo" className="marca" aria-label={`${NOMBRE_APP}, inicio del catálogo`}>
             <img className="logo" src="/brand/wordmark.png" alt="Semillero Lúdico" height={64} />
             <span className="marca-texto">
-              <span className="marca-grande">Ludoteca Viva</span>
+              <span className="marca-grande">{NOMBRE_APP}</span>
             </span>
           </a>
           <nav aria-label="Principal">

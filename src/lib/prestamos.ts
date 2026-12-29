@@ -83,7 +83,7 @@ export async function listarPrestamosAbiertos(uid: string | null): Promise<Prest
   return conUsuario(uid, async (q) => {
     const { rows } = await q.query<PrestamoAbierto>(
       `select p.id, e.codigo_qr, j.nombre as juego_nombre, j.codigo_interno, p.modalidad, p.curso,
-              coalesce(est.nombre, p.grupo_nombre) as prestado_a,
+              coalesce(est.nombre, p.grupo_nombre, 'Estudiante registrado') as prestado_a,
               p.fecha_prevista_devolucion::text as fecha_prevista, p.estado, p.numero_correlativo::int
        from prestamos p
        join ejemplares e on e.id = p.ejemplar_id
@@ -161,7 +161,7 @@ export async function registrarPrestamo(uid: string, e: EntradaPrestamo): Promis
       const copia = await q.query<{ id: string; estado: string; abierto: boolean }>(
         `select e.id, e.estado,
                 exists (select 1 from prestamos p where p.ejemplar_id = e.id and p.estado in ${ABIERTOS}) as abierto
-         from ejemplares e where e.codigo_qr = $1 or e.codigo_barras = $1 for update`,
+         from ejemplares e where e.codigo_qr = $1 or e.codigo_barras = $1`,
         [e.codigo_copia],
       );
       if (copia.rowCount === 0) return { ok: false as const, error: "No encontramos esa copia en la ludoteca." };
@@ -177,6 +177,7 @@ export async function registrarPrestamo(uid: string, e: EntradaPrestamo): Promis
          from config_prestamos where id = 1`,
       );
       const conf = cfg.rows[0];
+      if (!conf) return { ok: false as const, error: "Tu rol no permite registrar préstamos." };
       const activa = {
         recreo: conf.modalidad_recreo_activa,
         aula: conf.modalidad_aula_activa,

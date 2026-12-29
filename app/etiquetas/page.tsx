@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { exigirUsuario, PUEDE_PRESTAR } from "@/lib/sesion";
 import { listarEtiquetas } from "@/lib/prestamos";
+import { NOMBRE_APP, MARCA } from "@/config/marca";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function Etiquetas() {
     <>
       <div className="no-imprimir">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/wordmark.png" alt="Semillero Lúdico · Ludoteca Viva" height={56} style={{ marginBottom: "0.5rem" }} />
+        <img src="/brand/wordmark.png" alt={`${MARCA} · ${NOMBRE_APP}`} height={56} style={{ marginBottom: "0.5rem" }} />
         <h1>Etiquetas de copias</h1>
         <p style={{ marginTop: 0 }}>
           Imprime esta página (Ctrl+P) y pega cada etiqueta en su caja o copia. Cada QR corresponde a una sola copia.
@@ -30,7 +31,7 @@ export default async function Etiquetas() {
             <div className="etiqueta-marca">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/dado.png" alt="" width={22} height={22} />
-              <span>Ludoteca Viva</span>
+              <span>{NOMBRE_APP}</span>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={e.imagen} alt={`Código QR de la copia ${e.codigo_qr}`} width={120} height={120} />
