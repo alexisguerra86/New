@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import FormJuego from "@/components/FormJuego";
 import { guardarEdicion } from "@/acciones";
 import { listarCategorias, obtenerJuego } from "@/lib/catalogo";
+import { exigirUsuario, PUEDE_EDITAR_CATALOGO } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
 
@@ -13,17 +14,18 @@ export default async function EditarJuego({
   params: Promise<{ codigo: string }>;
   searchParams: Promise<{ error?: string }>;
 }) {
+  const usuario = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
   const { codigo: raw } = await params;
   const { error } = await searchParams;
   const codigo = decodeURIComponent(raw);
-  const juego = await obtenerJuego(codigo);
+  const juego = await obtenerJuego(usuario.id, codigo);
   if (!juego) notFound();
-  const categorias = await listarCategorias();
+  const categorias = await listarCategorias(usuario.id);
   const accion = guardarEdicion.bind(null, codigo);
 
   return (
     <>
-      <p><Link href={`/catalogo/${encodeURIComponent(codigo)}`}>← Volver a la ficha</Link></p>
+      <p className="migas"><Link href={`/catalogo/${encodeURIComponent(codigo)}`}>← Volver a la ficha</Link></p>
       <h1>Editar {juego.nombre}</h1>
       {error && <p className="error" role="alert">{error}</p>}
       <datalist id="categorias">{categorias.map((c) => <option key={c} value={c} />)}</datalist>

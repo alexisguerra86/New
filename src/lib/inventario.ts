@@ -1,4 +1,7 @@
-import { getPool } from "./db";
+import type { PoolClient } from "pg";
+import { conUsuario, esSinPermiso } from "./db";
+
+export { esSinPermiso };
 
 export type DatosJuego = {
   nombre: string;
@@ -104,89 +107,93 @@ function valoresJuego(d: DatosJuego): unknown[] {
 }
 
 // Código LUD-### generado a partir del mayor número existente.
-export async function crearJuego(d: DatosJuego): Promise<string> {
+export async function crearJuego(uid: string, d: DatosJuego): Promise<string> {
   const cols = COLUMNAS_JUEGO.join(", ");
   const marcas = COLUMNAS_JUEGO.map((_, i) => `$${i + 1}`).join(", ");
-  const { rows } = await getPool().query<{ codigo_interno: string }>(
+  const { rows } = await conUsuario(uid, (q) => q.query<{ codigo_interno: string }>(
     `insert into juegos (codigo_interno, ${cols})
      select 'LUD-' || lpad((coalesce(max(substring(codigo_interno from 5)::int), 0) + 1)::text, 3, '0'), ${marcas}
      from juegos where codigo_interno ~ '^LUD-[0-9]+$'
      returning codigo_interno`,
     valoresJuego(d),
-  );
+  ));
   return rows[0].codigo_interno;
 }
 
-export async function actualizarJuego(codigo: string, d: DatosJuego): Promise<boolean> {
+export async function actualizarJuego(uid: string, codigo: string, d: DatosJuego): Promise<boolean> {
   const sets = COLUMNAS_JUEGO.map((c, i) => `${c} = $${i + 2}`).join(", ");
-  const r = await getPool().query(
+  const r = await conUsuario(uid, (q) => q.query(
     `update juegos set ${sets} where codigo_interno = $1`,
     [codigo, ...valoresJuego(d)],
-  );
+  ));
+  // Con RLS, una actualización sin permiso no falla: simplemente no cambia filas.
   return (r.rowCount ?? 0) > 0;
 }
 
 export async function crearEjemplar(
+  uid: string,
   codigoJuego: string,
   entrada: { codigo_qr: string | null; codigo_barras: string | null; piezas: number | null; observaciones: string | null },
 ): Promise<{ ok: true; codigo_qr: string } | { ok: false; error: string }> {
-  const pool = getPool();
-  const juego = await pool.query<{ id: string }>("select id from juegos where codigo_interno = $1", [codigoJuego]);
-  if (juego.rowCount === 0) return { ok: false, error: "No encontramos ese juego." };
+  const juego = await conUsuario(uid, (q) =>
+    q.query<{ id: string }>("select id from juegos where codigo_interno = $1", [codigoJuego]));
+  if (juego.rowCount === 0) return { ok: false, error: "No encontramos ese juego o no tienes permiso para verlo." };
 
   // Si no se entrega código QR, se genera uno único y no adivinable.
   const qr = entrada.codigo_qr ?? `QR-${Math.random().toString(36).slice(2, 8).toUpperCase()}${Date.now().toString(36).toUpperCase()}`;
   try {
-    await pool.query(
+    await conUsuario(uid, (q) => q.query(
       `insert into ejemplares (juego_id, codigo_qr, codigo_barras, piezas_esperadas, observaciones)
        values ($1, $2, $3, $4, $5)`,
       [juego.rows[0].id, qr, entrada.codigo_barras, entrada.piezas, entrada.observaciones],
-    );
+    ));
   } catch (e) {
     const codigo = (e as { code?: string }).code;
     if (codigo === "23505") return { ok: false, error: "Ese código (QR o de barras) ya está asignado a otro ejemplar." };
+    if (esSinPermiso(e)) return { ok: false, error: "Tu rol no permite agregar ejemplares." };
     throw e;
   }
   return { ok: true, codigo_qr: qr };
 }
 
 export async function cambiarEstadoEjemplar(
+  uid: string,
   codigoQr: string,
   estado: string,
   motivo: string | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!(estado in ESTADOS_MANUALES)) return { ok: false, error: "Estado no válido." };
-  const client = await getPool().connect();
   try {
-    await client.query("begin");
-    const actual = await client.query<{ id: string; estado: string; abierto: boolean }>(
-      `select e.id, e.estado,
-              exists (select 1 from prestamos p where p.ejemplar_id = e.id
-                and p.estado in ('activo','atrasado','con_observaciones','pendiente_revision')) as abierto
-       from ejemplares e where e.codigo_qr = $1 for update`,
-      [codigoQr],
-    );
-    if (actual.rowCount === 0) {
-      await client.query("rollback");
-      return { ok: false, error: "No encontramos ese ejemplar." };
-    }
-    const fila = actual.rows[0];
-    if (fila.abierto) {
-      await client.query("rollback");
-      return { ok: false, error: "Este ejemplar tiene un préstamo abierto. Primero hay que registrar su devolución." };
-    }
-    await client.query("update ejemplares set estado = $1 where id = $2", [estado, fila.id]);
-    await client.query(
-      `insert into historial_ejemplar (ejemplar_id, estado_anterior, estado_nuevo, motivo)
-       values ($1, $2, $3, $4)`,
-      [fila.id, fila.estado, estado, motivo],
-    );
-    await client.query("commit");
-    return { ok: true };
+    return await conUsuario(uid, (client) => cambiar(client, codigoQr, estado, motivo));
   } catch (e) {
-    await client.query("rollback");
+    if (esSinPermiso(e)) return { ok: false, error: "Tu rol no permite cambiar estados de ejemplares." };
     throw e;
-  } finally {
-    client.release();
   }
+}
+
+async function cambiar(
+  client: PoolClient,
+  codigoQr: string,
+  estado: string,
+  motivo: string | null,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const actual = await client.query<{ id: string; estado: string; abierto: boolean }>(
+    `select e.id, e.estado,
+            exists (select 1 from prestamos p where p.ejemplar_id = e.id
+              and p.estado in ('activo','atrasado','con_observaciones','pendiente_revision')) as abierto
+     from ejemplares e where e.codigo_qr = $1 for update`,
+    [codigoQr],
+  );
+  if (actual.rowCount === 0) return { ok: false, error: "No encontramos ese ejemplar o no tienes permiso para cambiarlo." };
+  const fila = actual.rows[0];
+  if (fila.abierto) {
+    return { ok: false, error: "Este ejemplar tiene un préstamo abierto. Primero hay que registrar su devolución." };
+  }
+  await client.query("update ejemplares set estado = $1 where id = $2", [estado, fila.id]);
+  await client.query(
+    `insert into historial_ejemplar (ejemplar_id, estado_anterior, estado_nuevo, motivo)
+     values ($1, $2, $3, $4)`,
+    [fila.id, fila.estado, estado, motivo],
+  );
+  return { ok: true };
 }

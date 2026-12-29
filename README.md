@@ -7,7 +7,7 @@ Aplicación web para gestionar ludotecas escolares: catálogo de juegos, ejempla
 - Ficha de cada juego con sus ejemplares.
 - Disponibilidad calculada desde los préstamos abiertos, no desde un campo editable.
 
-Pendiente: alta y edición de juegos y ejemplares, etiquetas QR, escáner, préstamos y devoluciones desde la interfaz, autenticación y roles.
+Pendiente: etiquetas QR, escáner, préstamos y devoluciones desde la interfaz.
 
 ## Requisitos
 
@@ -44,7 +44,16 @@ Abrir http://localhost:3000/catalogo.
 - Un préstamo necesita un estudiante o un grupo.
 - No se guarda el RUN de los estudiantes.
 
+## Acceso y roles
+
+- Inicio de sesión con Supabase Auth (`/login`). Sin `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`, la app pide configurar Supabase y no deja entrar.
+- Roles: administrador, mediador, docente y consulta (tabla `perfiles`).
+- `db/politicas.sql` define qué puede leer y escribir cada rol. Se aplica después de `db/schema.sql`.
+- Las consultas corren como el usuario (`conUsuario` en `src/lib/db.ts`), así que la base aplica las políticas también desde la app.
+- Probado en Postgres local con un usuario simulado por rol: consulta no crea juegos ni ve estudiantes; docente solo ve sus préstamos; mediador no edita catálogo ni configuración; sin sesión no se lee nada.
+- Pendiente: probar el inicio de sesión real contra un proyecto de Supabase.
+
 ## Seguridad
 
 - No subir `.env.local` ni claves a GitHub.
-- Las políticas RLS por rol todavía no están escritas. Hasta entonces, la aplicación no debe usarse con datos reales de estudiantes.
+- No desplegar en una URL pública hasta tener login y políticas probadas en Supabase.

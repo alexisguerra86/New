@@ -1,4 +1,4 @@
-import { getPool } from "./db";
+import { conUsuario } from "./db";
 
 export type ResumenJuego = {
   id: string;
@@ -54,7 +54,7 @@ const CONTEOS = `
   count(x.id) filter (where x.estado = 'prestado')::int as prestados,
   count(x.id) filter (where x.estado in ('mantencion','revision'))::int as en_mantencion`;
 
-export async function listarJuegos(opciones: { texto?: string; categoria?: string } = {}): Promise<ResumenJuego[]> {
+export async function listarJuegos(uid: string | null, opciones: { texto?: string; categoria?: string } = {}): Promise<ResumenJuego[]> {
   const params: string[] = [];
   const condiciones: string[] = [];
   if (opciones.texto && opciones.texto.trim()) {
@@ -66,27 +66,34 @@ export async function listarJuegos(opciones: { texto?: string; categoria?: strin
     condiciones.push(`j.categoria = $${params.length}`);
   }
   const where = condiciones.length ? `where ${condiciones.join(" and ")}` : "";
-  const { rows } = await getPool().query<ResumenJuego>(
-    `select j.id, j.codigo_interno, j.nombre, j.categoria, j.edad_min, j.edad_max,
-            j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, ${CONTEOS}
-     from juegos j left join (${EJEMPLARES_EFECTIVOS}) x on x.juego_id = j.id
-     ${where}
-     group by j.id
-     order by j.nombre`,
-    params,
-  );
-  return rows;
+  return conUsuario(uid, async (q) => {
+    const { rows } = await q.query<ResumenJuego>(
+      `select j.id, j.codigo_interno, j.nombre, j.categoria, j.edad_min, j.edad_max,
+              j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, ${CONTEOS}
+       from juegos j left join (${EJEMPLARES_EFECTIVOS}) x on x.juego_id = j.id
+       ${where}
+       group by j.id
+       order by j.nombre`,
+      params,
+    );
+    return rows;
+  });
 }
 
-export async function listarCategorias(): Promise<string[]> {
-  const { rows } = await getPool().query<{ categoria: string }>(
-    `select distinct categoria from juegos where categoria is not null and categoria <> '' order by categoria`,
-  );
-  return rows.map((r) => r.categoria);
+export async function listarCategorias(uid: string | null): Promise<string[]> {
+  return conUsuario(uid, async (q) => {
+    const { rows } = await q.query<{ categoria: string }>(
+      `select distinct categoria from juegos where categoria is not null and categoria <> '' order by categoria`,
+    );
+    return rows.map((r) => r.categoria);
+  });
 }
 
-export async function obtenerJuego(codigo: string): Promise<DetalleJuego | null> {
-  const pool = getPool();
+export async function obtenerJuego(uid: string | null, codigo: string): Promise<DetalleJuego | null> {
+  return conUsuario(uid, (q) => detalleJuego(q, codigo));
+}
+
+async function detalleJuego(pool: { query: typeof import("pg").Pool.prototype.query }, codigo: string): Promise<DetalleJuego | null> {
   const juego = await pool.query(
     `select j.id, j.codigo_interno, j.nombre, j.categoria, j.edad_min, j.edad_max,
             j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, j.editorial,

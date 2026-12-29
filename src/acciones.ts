@@ -9,8 +9,9 @@ import {
   crearJuego,
   parsearJuego,
 } from "@/lib/inventario";
+import { exigirUsuario, PUEDE_EDITAR_CATALOGO } from "@/lib/sesion";
 
-// Nota: sin login todavía. Estas acciones deben protegerse por rol antes de usarse con datos reales.
+// Cada acción exige sesión y rol antes de tocar datos. RLS en la base es la segunda barrera.
 
 const texto = (f: FormData, k: string) => {
   const v = f.get(k);
@@ -21,27 +22,30 @@ const enlace = (codigo: string, mensaje: string, tipo: "error" | "ok") =>
   `/catalogo/${encodeURIComponent(codigo)}?${tipo}=${encodeURIComponent(mensaje)}`;
 
 export async function guardarNuevo(f: FormData) {
+  const u = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
   const r = parsearJuego(f);
   if (!r.ok) redirect(`/catalogo/nuevo?error=${encodeURIComponent(r.error)}`);
-  const codigo = await crearJuego(r.datos);
+  const codigo = await crearJuego(u.id, r.datos);
   revalidatePath("/catalogo");
   redirect(enlace(codigo, "Juego creado. Ahora agrega sus ejemplares.", "ok"));
 }
 
 export async function guardarEdicion(codigo: string, f: FormData) {
+  const u = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
   const r = parsearJuego(f);
   if (!r.ok) redirect(`/catalogo/${encodeURIComponent(codigo)}/editar?error=${encodeURIComponent(r.error)}`);
-  const ok = await actualizarJuego(codigo, r.datos);
-  if (!ok) redirect(`/catalogo?error=${encodeURIComponent("No encontramos ese juego.")}`);
+  const ok = await actualizarJuego(u.id, codigo, r.datos);
+  if (!ok) redirect(`/catalogo?error=${encodeURIComponent("No encontramos ese juego o tu rol no puede editarlo.")}`);
   revalidatePath("/catalogo");
   revalidatePath(`/catalogo/${codigo}`);
   redirect(enlace(codigo, "Datos guardados.", "ok"));
 }
 
 export async function agregarEjemplar(codigo: string, f: FormData) {
+  const u = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
   const piezasRaw = texto(f, "piezas");
   if (piezasRaw && !/^\d+$/.test(piezasRaw)) redirect(enlace(codigo, "Las piezas deben ser un número.", "error"));
-  const r = await crearEjemplar(codigo, {
+  const r = await crearEjemplar(u.id, codigo, {
     codigo_qr: texto(f, "codigo_qr") || null,
     codigo_barras: texto(f, "codigo_barras") || null,
     piezas: piezasRaw ? Number(piezasRaw) : null,
@@ -54,8 +58,9 @@ export async function agregarEjemplar(codigo: string, f: FormData) {
 }
 
 export async function cambiarEstado(codigo: string, f: FormData) {
+  const u = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
   const qr = texto(f, "codigo_qr");
-  const r = await cambiarEstadoEjemplar(qr, texto(f, "estado"), texto(f, "motivo") || null);
+  const r = await cambiarEstadoEjemplar(u.id, qr, texto(f, "estado"), texto(f, "motivo") || null);
   if (!r.ok) redirect(enlace(codigo, r.error, "error"));
   revalidatePath(`/catalogo/${codigo}`);
   revalidatePath("/catalogo");

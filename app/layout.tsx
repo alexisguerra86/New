@@ -1,20 +1,56 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { cerrarSesion } from "@/acciones-sesion";
+import { usuarioActual, type Usuario } from "@/lib/sesion";
 
 export const metadata: Metadata = {
-  title: "Ludoteca Viva",
+  title: "Ludoteca Viva · Semillero Lúdico",
   description: "Gestión de ludotecas escolares",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+const ROL: Record<Usuario["rol"], string> = {
+  administrador: "Administración",
+  mediador: "Mediador lúdico",
+  docente: "Docente",
+  consulta: "Consulta",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Si Supabase aún no está configurado, la cabecera sale sin sesión en vez de romper la página.
+  let usuario: Usuario | null = null;
+  try {
+    usuario = await usuarioActual();
+  } catch {
+    usuario = null;
+  }
+
   return (
     <html lang="es">
       <body>
         <a href="#contenido" className="skip">Saltar al contenido</a>
         <header className="top">
-          <span className="marca">Ludoteca Viva</span>
-          <a href="/catalogo">Catálogo</a>
+          <a href="/catalogo" className="marca" aria-label="Ludoteca Viva, inicio del catálogo">
+            <img className="logo" src="/brand/icono.jpg" alt="" width={56} height={56} />
+            <span className="marca-texto">
+              <span className="marca-chica">Semillero Lúdico</span>
+              <span className="marca-grande">Ludoteca Viva</span>
+            </span>
+          </a>
+          <nav aria-label="Principal">
+            {usuario ? (
+              <>
+                <a className="pastilla" href="/catalogo">Catálogo</a>
+                <span className="usuario">{usuario.nombre} · {ROL[usuario.rol]}</span>
+                <form action={cerrarSesion}>
+                  <button className="btn btn-sec btn-chico" type="submit">Salir</button>
+                </form>
+              </>
+            ) : (
+              <a className="btn btn-chico" href="/login">Entrar</a>
+            )}
+          </nav>
         </header>
+        <div className="linea-franja" aria-hidden="true" />
         <main id="contenido">{children}</main>
       </body>
     </html>

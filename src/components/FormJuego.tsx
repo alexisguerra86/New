@@ -16,7 +16,7 @@ const lista = (a: string[] | undefined) => (a ?? []).join(", ");
 // Formulario compartido para crear y editar juegos. Cada campo tiene etiqueta visible.
 export default function FormJuego({ accion, valores = {}, textoBoton }: Props) {
   return (
-    <form action={accion} className="ficha" style={{ display: "grid", gap: "1rem" }}>
+    <form action={accion} className="formulario">
       <div>
         <label htmlFor="nombre"><strong>Nombre del juego (obligatorio)</strong></label>
         <input id="nombre" name="nombre" required defaultValue={valores.nombre ?? ""} className="campo" />
@@ -35,7 +35,7 @@ export default function FormJuego({ accion, valores = {}, textoBoton }: Props) {
         <label htmlFor="autores"><strong>Autores (separados por coma)</strong></label>
         <input id="autores" name="autores" defaultValue={lista(valores.autores)} className="campo" />
       </div>
-      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: ".6rem" }}>
         <legend><strong>Rango de edad y jugadores</strong></legend>
         <div className="fila">
           <div>
