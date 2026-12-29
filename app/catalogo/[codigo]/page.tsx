@@ -1,27 +1,41 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { agregarEjemplar, cambiarEstado } from "@/acciones";
+import { ESTADOS_MANUALES } from "@/lib/inventario";
 import { obtenerJuego } from "@/lib/catalogo";
 
 export const dynamic = "force-dynamic";
 
-const ESTADOS: Record<string, string> = {
-  disponible: "Disponible",
+const ETIQUETA: Record<string, string> = {
+  ...ESTADOS_MANUALES,
   prestado: "Prestado",
-  revision: "En revisión",
-  mantencion: "En mantención",
-  extraviado: "Extraviado",
-  dado_baja: "Dado de baja",
 };
 
-export default async function FichaJuego({ params }: { params: Promise<{ codigo: string }> }) {
-  const { codigo } = await params;
-  const juego = await obtenerJuego(decodeURIComponent(codigo));
+export default async function FichaJuego({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ codigo: string }>;
+  searchParams: Promise<{ error?: string; ok?: string }>;
+}) {
+  const { codigo: raw } = await params;
+  const { error, ok } = await searchParams;
+  const codigo = decodeURIComponent(raw);
+  const juego = await obtenerJuego(codigo);
   if (!juego) notFound();
+  const accionEjemplar = agregarEjemplar.bind(null, codigo);
+  const accionEstado = cambiarEstado.bind(null, codigo);
 
   return (
     <>
-      <p><a href="/catalogo">← Volver al catálogo</a></p>
-      <h1>{juego.nombre}</h1>
+      <p><Link href="/catalogo">← Volver al catálogo</Link></p>
+      <div className="acciones-bar">
+        <h1 style={{ marginRight: "auto" }}>{juego.nombre}</h1>
+        <Link className="btn btn-sec" href={`/catalogo/${encodeURIComponent(codigo)}/editar`}>Editar datos</Link>
+      </div>
       <p className="codigo">{juego.codigo_interno}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {ok && <p className="exito" role="status">{ok}</p>}
 
       <section className="ficha" aria-labelledby="datos">
         <h2 id="datos">Datos del juego</h2>
@@ -41,25 +55,77 @@ export default async function FichaJuego({ params }: { params: Promise<{ codigo:
 
       <h2 style={{ marginTop: "2rem" }}>Ejemplares</h2>
       {juego.ejemplares.length === 0 ? (
-        <p className="aviso">Este juego no tiene ejemplares registrados.</p>
+        <p className="aviso">Este juego todavía no tiene ejemplares. Agrega el primero abajo.</p>
       ) : (
-        <table>
-          <caption className="skip">Ejemplares físicos de {juego.nombre}</caption>
-          <thead>
-            <tr><th scope="col">Código QR</th><th scope="col">Estado</th><th scope="col">Piezas esperadas</th><th scope="col">Observaciones</th></tr>
-          </thead>
-          <tbody>
-            {juego.ejemplares.map((e) => (
-              <tr key={e.id}>
-                <td>{e.codigo_qr}</td>
-                <td>{ESTADOS[e.estado] ?? e.estado}</td>
-                <td>{e.piezas_esperadas ?? "Sin registrar"}</td>
-                <td>{e.observaciones ?? ""}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <caption className="skip">Ejemplares físicos de {juego.nombre}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Código QR</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Piezas</th>
+                <th scope="col">Observaciones</th>
+                <th scope="col">Cambiar estado</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {juego.ejemplares.map((e) => {
+                const cambiable = e.estado !== "prestado";
+                return (
+                  <tr key={e.id}>
+                    <td>{e.codigo_qr}</td>
+                    <td>{ETIQUETA[e.estado] ?? e.estado}</td>
+                    <td>{e.piezas_esperadas ?? "Sin registrar"}</td>
+                    <td>{e.observaciones ?? ""}</td>
+                    <td>
+                      {cambiable ? (
+                        <form action={accionEstado} className="inline">
+                          <input type="hidden" name="codigo_qr" value={e.codigo_qr} />
+                          <label htmlFor={`estado-${e.id}`} className="skip">Nuevo estado de {e.codigo_qr}</label>
+                          <select id={`estado-${e.id}`} name="estado" defaultValue={e.estado}>
+                            {Object.entries(ESTADOS_MANUALES).map(([v, l]) => (
+                              <option key={v} value={v}>{l}</option>
+                            ))}
+                          </select>
+                          <button className="btn btn-sec" type="submit">Guardar</button>
+                        </form>
+                      ) : (
+                        <span>Con préstamo abierto</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
+
+      <section className="ficha" aria-labelledby="nuevo-ejemplar" style={{ marginTop: "1.5rem" }}>
+        <h2 id="nuevo-ejemplar">Agregar ejemplar</h2>
+        <form action={accionEjemplar} className="fila" style={{ alignItems: "end" }}>
+          <div>
+            <label htmlFor="codigo_qr">Código QR (opcional)</label>
+            <input id="codigo_qr" name="codigo_qr" className="campo" placeholder="Si se deja vacío, se genera" />
+          </div>
+          <div>
+            <label htmlFor="codigo_barras">Código de barras (opcional)</label>
+            <input id="codigo_barras" name="codigo_barras" className="campo" />
+          </div>
+          <div>
+            <label htmlFor="piezas">Piezas esperadas</label>
+            <input id="piezas" name="piezas" inputMode="numeric" className="campo" />
+          </div>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <label htmlFor="observaciones">Observaciones</label>
+            <input id="observaciones" name="observaciones" className="campo" />
+          </div>
+          <div>
+            <button className="btn" type="submit">Agregar ejemplar</button>
+          </div>
+        </form>
+      </section>
     </>
   );
 }

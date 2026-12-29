@@ -39,7 +39,7 @@ export type DetalleJuego = Omit<ResumenJuego, "total" | "disponibles" | "prestad
 
 // Estado efectivo: un ejemplar con préstamo abierto figura como "prestado", aunque su columna diga otra cosa.
 // Así la disponibilidad sale de los préstamos reales y no de un campo que podría quedar desfasado.
-const EJEMPLARES_EFECTIVOS = `
+export const EJEMPLARES_EFECTIVOS = `
   select e.id, e.juego_id, e.codigo_qr, e.codigo_barras, e.piezas_esperadas, e.observaciones,
     case when exists (
       select 1 from prestamos p
@@ -54,13 +54,18 @@ const CONTEOS = `
   count(x.id) filter (where x.estado = 'prestado')::int as prestados,
   count(x.id) filter (where x.estado in ('mantencion','revision'))::int as en_mantencion`;
 
-export async function listarJuegos(texto?: string): Promise<ResumenJuego[]> {
+export async function listarJuegos(opciones: { texto?: string; categoria?: string } = {}): Promise<ResumenJuego[]> {
   const params: string[] = [];
-  let where = "";
-  if (texto && texto.trim()) {
-    params.push(`%${texto.trim()}%`);
-    where = `where j.nombre ilike $1 or j.categoria ilike $1 or j.codigo_interno ilike $1`;
+  const condiciones: string[] = [];
+  if (opciones.texto && opciones.texto.trim()) {
+    params.push(`%${opciones.texto.trim()}%`);
+    condiciones.push(`(j.nombre ilike $${params.length} or j.categoria ilike $${params.length} or j.codigo_interno ilike $${params.length})`);
   }
+  if (opciones.categoria && opciones.categoria.trim()) {
+    params.push(opciones.categoria.trim());
+    condiciones.push(`j.categoria = $${params.length}`);
+  }
+  const where = condiciones.length ? `where ${condiciones.join(" and ")}` : "";
   const { rows } = await getPool().query<ResumenJuego>(
     `select j.id, j.codigo_interno, j.nombre, j.categoria, j.edad_min, j.edad_max,
             j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, ${CONTEOS}
@@ -71,6 +76,13 @@ export async function listarJuegos(texto?: string): Promise<ResumenJuego[]> {
     params,
   );
   return rows;
+}
+
+export async function listarCategorias(): Promise<string[]> {
+  const { rows } = await getPool().query<{ categoria: string }>(
+    `select distinct categoria from juegos where categoria is not null and categoria <> '' order by categoria`,
+  );
+  return rows.map((r) => r.categoria);
 }
 
 export async function obtenerJuego(codigo: string): Promise<DetalleJuego | null> {

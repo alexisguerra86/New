@@ -77,3 +77,18 @@ th { background: #f1ecfa; color: var(--sl-morado-arcano); }
 .ficha dt { font-weight: 700; }
 .ficha dd { margin: 0; }
 .aviso { background: #fff6dc; border-left: 6px solid var(--sl-amarillo-dado); padding: .75rem 1rem; border-radius: 8px; }
+
+.campo { width: 100%; font: inherit; padding: .6rem .8rem; border-radius: 10px; border: 2px solid var(--sl-azul-noche-dua); background: #fff; margin-top: .25rem; }
+.fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.error { background: #ffe9e4; border-left: 6px solid var(--sl-naranja-chispa); padding: .75rem 1rem; border-radius: 8px; }
+.exito { background: #e7f8f1; border-left: 6px solid var(--sl-verde-brote); padding: .75rem 1rem; border-radius: 8px; }
+.acciones-bar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
+.filtro-activo { background: var(--sl-morado-arcano); color: #fff; }
+button.btn-sec { background: #fff; color: var(--sl-morado-arcano); border: 2px solid var(--sl-morado-arcano); }
+form.inline { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+form.inline select, form.inline input { font: inherit; padding: .4rem .5rem; border-radius: 8px; border: 2px solid var(--sl-azul-noche-dua); }
+@media (max-width: 600px) {
+  header.top { gap: .5rem; }
+  .ficha dl { grid-template-columns: 1fr; }
+  table { font-size: .95rem; }
+}

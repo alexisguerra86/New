@@ -1,27 +1,61 @@
 import Link from "next/link";
-import { listarJuegos } from "@/lib/catalogo";
+import { listarCategorias, listarJuegos } from "@/lib/catalogo";
 
 export const dynamic = "force-dynamic";
 
 export default async function Catalogo({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; categoria?: string }>;
 }) {
-  const { q } = await searchParams;
-  const juegos = await listarJuegos(q);
+  const { q, categoria } = await searchParams;
+  const [juegos, categorias] = await Promise.all([
+    listarJuegos({ texto: q, categoria }),
+    listarCategorias(),
+  ]);
+  const enlaceCategoria = (c?: string) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    if (c) p.set("categoria", c);
+    const s = p.toString();
+    return s ? `/catalogo?${s}` : "/catalogo";
+  };
 
   return (
     <>
-      <h1>Catálogo de juegos</h1>
+      <div className="acciones-bar">
+        <h1 style={{ marginRight: "auto" }}>Catálogo de juegos</h1>
+        <Link className="btn" href="/catalogo/nuevo">+ Agregar juego</Link>
+      </div>
+
       <form className="buscador" role="search" action="/catalogo">
         <label htmlFor="q" className="skip">Buscar juego</label>
         <input id="q" name="q" type="search" placeholder="Nombre, categoría o código" defaultValue={q ?? ""} />
+        {categoria && <input type="hidden" name="categoria" value={categoria} />}
         <button className="btn" type="submit">Buscar</button>
       </form>
 
+      {categorias.length > 0 && (
+        <nav aria-label="Filtrar por categoría" className="chips" style={{ marginBottom: "1rem" }}>
+          <Link className={`chip ${!categoria ? "filtro-activo" : ""}`} href={enlaceCategoria()} aria-current={!categoria ? "page" : undefined}>Todas</Link>
+          {categorias.map((c) => (
+            <Link
+              key={c}
+              className={`chip ${categoria === c ? "filtro-activo" : ""}`}
+              href={enlaceCategoria(c)}
+              aria-current={categoria === c ? "page" : undefined}
+            >
+              {c}
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {juegos.length === 0 ? (
-        <p className="aviso">No encontramos juegos{q ? ` para “${q}”` : ""}. Revisa la búsqueda o agrega juegos al catálogo.</p>
+        <p className="aviso">
+          No encontramos juegos{q ? ` para “${q}”` : ""}{categoria ? ` en ${categoria}` : ""}.
+          {" "}<Link href="/catalogo/nuevo">Agrega el primero</Link>.
+        </p>
       ) : (
         <ul className="grid" style={{ listStyle: "none", padding: 0 }}>
           {juegos.map((j) => (
