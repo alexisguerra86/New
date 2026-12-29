@@ -20,6 +20,7 @@ export type DatosJuego = {
   manual_url: string | null;
   observaciones_mediacion: string | null;
   foto_url: string | null;
+  codigo_barras: string | null;
 };
 
 export type Resultado<T> = { ok: true; datos: T } | { ok: false; error: string };
@@ -70,6 +71,9 @@ export function parsearJuego(f: FormData): Resultado<DatosJuego> {
   if (jugMin.datos && jugMax.datos && jugMax.datos < jugMin.datos)
     return { ok: false, error: "El máximo de jugadores no puede ser menor que el mínimo." };
 
+  const cb = texto(f, "codigo_barras");
+  if (cb && !/^\d{8,14}$/.test(cb)) return { ok: false, error: "El código de barras debe tener entre 8 y 14 números." };
+
   for (const k of ["tutorial_url", "manual_url", "foto_url"]) {
     const v = texto(f, k);
     if (v && !/^https:\/\/\S+$/.test(v)) return { ok: false, error: "Los enlaces deben empezar con https://" };
@@ -94,6 +98,7 @@ export function parsearJuego(f: FormData): Resultado<DatosJuego> {
       manual_url: opcional(f, "manual_url"),
       observaciones_mediacion: opcional(f, "observaciones_mediacion"),
       foto_url: opcional(f, "foto_url"),
+      codigo_barras: cb || null,
     },
   };
 }
@@ -101,7 +106,7 @@ export function parsearJuego(f: FormData): Resultado<DatosJuego> {
 const COLUMNAS_JUEGO = [
   "nombre", "categoria", "editorial", "autores", "edad_min", "edad_max", "jugadores_min",
   "jugadores_max", "duracion_min_minutos", "mecanicas", "habilidades", "descripcion",
-  "tutorial_url", "manual_url", "observaciones_mediacion", "foto_url",
+  "tutorial_url", "manual_url", "observaciones_mediacion", "foto_url", "codigo_barras",
 ] as const;
 
 function valoresJuego(d: DatosJuego): unknown[] {

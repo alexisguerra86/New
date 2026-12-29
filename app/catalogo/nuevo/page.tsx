@@ -6,9 +6,13 @@ import { exigirUsuario, PUEDE_EDITAR_CATALOGO } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
 
-export default async function NuevoJuego({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function NuevoJuego({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; codigo_barras?: string }>;
+}) {
   const usuario = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
-  const { error } = await searchParams;
+  const { error, codigo_barras } = await searchParams;
   const categorias = await listarCategorias(usuario.id);
   return (
     <>
@@ -17,7 +21,7 @@ export default async function NuevoJuego({ searchParams }: { searchParams: Promi
       <p style={{ marginTop: 0 }}>Completa lo que tengas. Después podrás agregar los ejemplares.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <datalist id="categorias">{categorias.map((c) => <option key={c} value={c} />)}</datalist>
-      <FormJuego accion={guardarNuevo} textoBoton="Crear juego" />
+      <FormJuego accion={guardarNuevo} textoBoton="Crear juego" valores={{ codigo_barras: codigo_barras ?? "" }} />
     </>
   );
 }

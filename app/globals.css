@@ -10,7 +10,7 @@
   --verde: #10b981;
   --amarillo: #fbbf24;
   --noche: #1e1b4b;
-  --crema: #faf7f2;
+  --crema: #f1ecfa;
   --blanco: #ffffff;
   --gris: #5b5878;
   --sombra: 0 5px 0 var(--noche);
@@ -194,3 +194,8 @@ form.inline select { font: inherit; padding: .4rem .5rem; border-radius: 10px; b
 @media (max-width: 640px) {
   .ficha-cabecera .franja > .foto-caja.grande { display: none; }
 }
+
+/* Visor de la cámara para el escáner */
+.visor { position: relative; border: 3px solid var(--noche); border-radius: 20px; overflow: hidden; background: var(--noche); box-shadow: var(--sombra); max-width: 520px; }
+.visor video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.visor-estado { margin: 0; padding: .6rem .9rem; background: var(--blanco); font-weight: 700; border-top: 3px solid var(--noche); }

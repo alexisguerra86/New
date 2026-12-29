@@ -9,6 +9,7 @@ import {
   crearJuego,
   parsearJuego,
 } from "@/lib/inventario";
+import { buscarJuegoPorCodigoBarras } from "@/lib/catalogo";
 import { exigirUsuario, PUEDE_EDITAR_CATALOGO } from "@/lib/sesion";
 
 // Cada acción exige sesión y rol antes de tocar datos. RLS en la base es la segunda barrera.
@@ -25,7 +26,15 @@ export async function guardarNuevo(f: FormData) {
   const u = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
   const r = parsearJuego(f);
   if (!r.ok) redirect(`/catalogo/nuevo?error=${encodeURIComponent(r.error)}`);
-  const codigo = await crearJuego(u.id, r.datos);
+  let codigo: string;
+  try {
+    codigo = await crearJuego(u.id, r.datos);
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") {
+      redirect("/catalogo/nuevo?error=" + encodeURIComponent("Ya existe un juego con ese código de barras."));
+    }
+    throw e;
+  }
   revalidatePath("/catalogo");
   redirect(enlace(codigo, "Juego creado. Ahora agrega sus ejemplares.", "ok"));
 }
@@ -65,4 +74,23 @@ export async function cambiarEstado(codigo: string, f: FormData) {
   revalidatePath(`/catalogo/${codigo}`);
   revalidatePath("/catalogo");
   redirect(enlace(codigo, `Estado de ${qr} actualizado.`, "ok"));
+}
+
+// Desde el escáner: agrega una copia a un juego que ya existe, identificado por su código de barras.
+export async function agregarCopiaPorCodigoBarras(f: FormData) {
+  const u = await exigirUsuario(PUEDE_EDITAR_CATALOGO);
+  const cb = texto(f, "codigo_barras");
+  const juego = await buscarJuegoPorCodigoBarras(u.id, cb);
+  if (!juego) redirect("/escanear?codigo=" + encodeURIComponent(cb));
+  const piezasRaw = texto(f, "piezas");
+  const r = await crearEjemplar(u.id, juego.codigo_interno, {
+    codigo_qr: texto(f, "codigo_qr") || null,
+    codigo_barras: texto(f, "codigo_barras_copia") || null,
+    piezas: piezasRaw && /^\d+$/.test(piezasRaw) ? Number(piezasRaw) : null,
+    observaciones: null,
+  });
+  if (!r.ok) redirect(enlace(juego.codigo_interno, r.error, "error"));
+  revalidatePath(`/catalogo/${juego.codigo_interno}`);
+  revalidatePath("/catalogo");
+  redirect(enlace(juego.codigo_interno, `Copia agregada con código ${r.codigo_qr}.`, "ok"));
 }

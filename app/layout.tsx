@@ -39,6 +39,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {usuario ? (
               <>
                 <a className="pastilla" href="/catalogo">Catálogo</a>
+                {usuario.rol === "administrador" && (
+                  <a className="pastilla" href="/escanear">Escanear</a>
+                )}
                 <span className="usuario">{usuario.nombre} · {ROL[usuario.rol]}</span>
                 <form action={cerrarSesion}>
                   <button className="btn btn-sec btn-chico" type="submit">Salir</button>

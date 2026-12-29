@@ -5,7 +5,7 @@ type Props = {
     nombre: string; categoria: string; editorial: string; autores: string[];
     edad_min: number | null; edad_max: number | null; jugadores_min: number | null; jugadores_max: number | null;
     duracion_min_minutos: number | null; mecanicas: string[]; habilidades: string[]; descripcion: string;
-    tutorial_url: string; manual_url: string; observaciones_mediacion: string; foto_url: string;
+    tutorial_url: string; manual_url: string; observaciones_mediacion: string; foto_url: string; codigo_barras: string;
   }>;
   textoBoton: string;
 };
@@ -81,6 +81,10 @@ export default function FormJuego({ accion, valores = {}, textoBoton }: Props) {
           <label htmlFor="manual_url">Enlace al manual (https://)</label>
           <input id="manual_url" name="manual_url" type="url" defaultValue={valores.manual_url ?? ""} className="campo" />
         </div>
+      </div>
+      <div>
+        <label htmlFor="codigo_barras"><strong>Código de barras de la caja (opcional)</strong></label>
+        <input id="codigo_barras" name="codigo_barras" inputMode="numeric" defaultValue={valores.codigo_barras ?? ""} className="campo" placeholder="8 a 14 números" />
       </div>
       <div>
         <label htmlFor="foto_url">Enlace a la foto de la caja (https://, opcional)</label>

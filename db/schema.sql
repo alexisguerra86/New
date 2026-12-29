@@ -47,6 +47,7 @@ create table juegos (
   manual_url text,
   observaciones_mediacion text,
   foto_url text,                                            -- foto de la caja (https)
+  codigo_barras text unique,                                -- código comercial de la caja (igual en todas las copias)
   created_at timestamptz not null default now()
 );
 

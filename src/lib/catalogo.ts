@@ -11,6 +11,7 @@ export type ResumenJuego = {
   jugadores_max: number | null;
   duracion_min_minutos: number | null;
   foto_url: string | null;
+  codigo_barras: string | null;
   total: number;
   disponibles: number;
   prestados: number;
@@ -99,7 +100,7 @@ async function detalleJuego(pool: { query: typeof import("pg").Pool.prototype.qu
     `select j.id, j.codigo_interno, j.nombre, j.categoria, j.edad_min, j.edad_max,
             j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, j.editorial,
             j.autores, j.mecanicas, j.habilidades, j.descripcion, j.tutorial_url,
-            j.manual_url, j.observaciones_mediacion, j.foto_url
+            j.manual_url, j.observaciones_mediacion, j.foto_url, j.codigo_barras
      from juegos j where j.codigo_interno = $1`,
     [codigo],
   );
@@ -112,4 +113,18 @@ async function detalleJuego(pool: { query: typeof import("pg").Pool.prototype.qu
     [codigo],
   );
   return { ...juego.rows[0], ejemplares: ejemplares.rows };
+}
+
+// Busca un juego por el código de barras de su caja.
+export async function buscarJuegoPorCodigoBarras(
+  uid: string | null,
+  codigoBarras: string,
+): Promise<{ codigo_interno: string; nombre: string } | null> {
+  return conUsuario(uid, async (q) => {
+    const { rows } = await q.query<{ codigo_interno: string; nombre: string }>(
+      "select codigo_interno, nombre from juegos where codigo_barras = $1",
+      [codigoBarras],
+    );
+    return rows[0] ?? null;
+  });
 }
