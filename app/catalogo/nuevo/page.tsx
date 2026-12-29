@@ -16,6 +16,7 @@ function Nuevo() {
   const [enviando, setEnviando] = useState(false);
   const [leido, setLeido] = useState<Partial<DatosLeidos> | null>(null);
   const [versionForm, setVersionForm] = useState(0);
+  const [extra, setExtra] = useState<{ categoria: string; mecanicas: string[] }>({ categoria: "", mecanicas: [] });
 
   if (usuario && !PUEDE_EDITAR_CATALOGO.includes(usuario.rol)) {
     return <p className="error" role="alert">Tu rol no permite agregar juegos.</p>;
@@ -65,6 +66,10 @@ function Nuevo() {
               const vacio = actual == null || (Array.isArray(actual) && actual.length === 0);
               if (vacio && d[k] != null) (u as Record<string, unknown>)[k] = d[k];
             }
+            setExtra((x) => ({
+              categoria: x.categoria || d.categorias?.[0] || "",
+              mecanicas: x.mecanicas.length ? x.mecanicas : (d.mecanicas ?? []),
+            }));
             return u;
           });
           setVersionForm((n) => n + 1);
@@ -75,6 +80,8 @@ function Nuevo() {
         onGuardar={guardar}
         valores={{
           codigo_barras: codigoBarras,
+          categoria: extra.categoria || undefined,
+          mecanicas: extra.mecanicas.length ? extra.mecanicas : undefined,
           nombre: leido?.nombre ?? undefined,
           editorial: leido?.editorial ?? undefined,
           autores: leido?.autores ?? undefined,

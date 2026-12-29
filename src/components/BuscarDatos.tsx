@@ -4,7 +4,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/api";
 import type { DatosLeidos } from "@/components/LecturaCaja";
 
-type Resultado = Partial<DatosLeidos> & { fuente: string; url: string | null; nombre: string | null; descripcion_fuente?: string | null };
+type Resultado = Partial<DatosLeidos> & { fuente: string; url: string | null; nombre: string | null; descripcion_fuente?: string | null; categorias?: string[]; mecanicas?: string[] };
 
 // Busca el juego en fuentes públicas. Cada resultado muestra su fuente; el docente decide si lo usa.
 export default function BuscarDatos({ nombreInicial, onElegir }: { nombreInicial: string; onElegir: (d: Resultado) => void }) {
@@ -47,6 +47,8 @@ export default function BuscarDatos({ nombreInicial, onElegir }: { nombreInicial
           <p><strong>{r.nombre ?? "Sin nombre"}</strong> · fuente: {r.fuente} {r.url && <a href={r.url} target="_blank" rel="noreferrer">ver</a>}</p>
           {r.autores && r.autores.length > 0 && <p>Autores: {r.autores.join(", ")}</p>}
           {r.editorial && <p>Editorial: {r.editorial}</p>}
+          {r.categorias && r.categorias.length > 0 && <p>Categoría sugerida: {r.categorias[0]}</p>}
+          {r.mecanicas && r.mecanicas.length > 0 && <p>Mecánicas sugeridas: {r.mecanicas.join(", ")}</p>}
           <button type="button" className="boton boton-secundario" onClick={() => onElegir(r)}>Usar estos datos</button>
         </article>
       ))}
