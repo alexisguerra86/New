@@ -39,6 +39,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {usuario ? (
               <>
                 <a className="pastilla" href="/catalogo">Catálogo</a>
+                {["administrador", "mediador"].includes(usuario.rol) && (
+                  <>
+                    <a className="pastilla" href="/prestamos">Préstamos</a>
+                    <a className="pastilla" href="/estudiantes">Estudiantes</a>
+                    <a className="pastilla" href="/etiquetas">Etiquetas</a>
+                  </>
+                )}
                 {usuario.rol === "administrador" && (
                   <a className="pastilla" href="/escanear">Escanear</a>
                 )}

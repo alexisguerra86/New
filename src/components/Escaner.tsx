@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 // Lee códigos de barras con la cámara cuando el navegador lo permite (BarcodeDetector).
 // Si no hay soporte o permiso, el personal puede escribir el código o usar un lector USB.
-export default function Escaner() {
+export default function Escaner({ destino = "/escanear" }: { destino?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<"iniciando" | "activa" | "sin-soporte" | "sin-permiso">("iniciando");
 
@@ -39,7 +39,7 @@ export default function Escaner() {
           const codigos = await detector.detect(video.current);
           if (codigos.length > 0) {
             activo = false;
-            window.location.assign("/escanear?codigo=" + encodeURIComponent(codigos[0].rawValue));
+            window.location.assign(destino + (destino.includes("?") ? "&" : "?") + "codigo=" + encodeURIComponent(codigos[0].rawValue));
             return;
           }
         } catch {
