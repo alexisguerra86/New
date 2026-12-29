@@ -231,3 +231,22 @@ form.inline select { font: inherit; padding: .4rem .5rem; border-radius: 10px; b
   .etiquetas { grid-template-columns: repeat(3, 1fr); }
   .etiqueta { border-color: #000; }
 }
+
+/* Etiquetas con identidad de marca */
+.etiqueta-marca {
+  display: flex; align-items: center; gap: 0.35rem; width: 100%; justify-content: center;
+  background: var(--morado, #4c1d95); color: #fff; border-radius: 6px; padding: 0.2rem 0.4rem;
+  font-family: var(--fuente-titulos, Fredoka, sans-serif); font-weight: 600; font-size: 0.8rem;
+}
+.etiqueta-marca img { width: 22px; height: 22px; }
+@media print {
+  .etiqueta-marca { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Menú compacto en teléfono; Escanear destacado */
+.pastilla-destacada { background: var(--naranja, #ff6b35); }
+@media (max-width: 640px) {
+  .top nav { gap: 0.3rem; }
+  .top nav .pastilla { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+  .top nav .usuario { display: none; }
+}
