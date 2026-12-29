@@ -64,13 +64,17 @@ export default async function Catalogo({
                 <span className="codigo">{j.codigo_interno}{j.categoria ? ` · ${j.categoria}` : ""}</span>
                 <h2>{j.nombre}</h2>
                 <p>
-                  {j.jugadores_min ?? "?"}–{j.jugadores_max ?? "?"} jugadores · {j.edad_min ?? "?"}–{j.edad_max ?? "?"} años
+                  {j.jugadores_min != null && j.jugadores_max != null
+                    ? `${j.jugadores_min}–${j.jugadores_max} jugadores`
+                    : "Jugadores sin registrar"}
+                  {" · "}
+                  {j.edad_min != null && j.edad_max != null ? `${j.edad_min}–${j.edad_max} años` : "Edad sin registrar"}
                 </p>
                 <div className="chips" aria-label="Disponibilidad">
-                  <span className="chip ok">{j.disponibles} disponibles</span>
-                  <span className="chip prestado">{j.prestados} prestados</span>
-                  {j.en_mantencion > 0 && <span className="chip mant">{j.en_mantencion} en revisión</span>}
-                  <span className="chip">de {j.total} ejemplares</span>
+                  <span className="chip ok">{j.disponibles} {j.disponibles === 1 ? "disponible" : "disponibles"}</span>
+                  <span className="chip prestado">{j.prestados} {j.prestados === 1 ? "prestado" : "prestados"}</span>
+                  {j.en_mantencion > 0 && <span className="chip mant">{j.en_mantencion} en revisión o mantención</span>}
+                  <span className="chip">de {j.total} {j.total === 1 ? "ejemplar" : "ejemplares"}</span>
                 </div>
               </Link>
             </li>
