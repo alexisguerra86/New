@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase, CONFIGURADO } from "@/lib/api";
 
 const URL_LECTURA = "/api/lectura";
@@ -22,10 +22,13 @@ export type DatosLeidos = {
   jugadores_max: number | null; duracion_min_minutos: number | null;
 };
 
-// Botón de foto: lee la caja y devuelve los datos. La foto no se guarda.
+// Foto de la caja: lee los datos y los devuelve para revisar. La foto no se guarda.
 export default function LecturaCaja({ onLeido }: { onLeido: (d: DatosLeidos) => void }) {
   const [mensaje, setMensaje] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [miniatura, setMiniatura] = useState<string | null>(null);
+
+  useEffect(() => () => { if (miniatura) URL.revokeObjectURL(miniatura); }, [miniatura]);
 
   if (!CONFIGURADO) {
     return <p className="aviso">La lectura automática no está activa. Escribe los datos a mano.</p>;
@@ -33,36 +36,53 @@ export default function LecturaCaja({ onLeido }: { onLeido: (d: DatosLeidos) => 
 
   async function alElegir(e: React.ChangeEvent<HTMLInputElement>) {
     const archivo = e.target.files?.[0];
+    e.target.value = "";
     if (!archivo) return;
     setOcupado(true);
     setMensaje("Leyendo la caja…");
     try {
+      const foto = await reducir(archivo);
+      setMiniatura((anterior) => { if (anterior) URL.revokeObjectURL(anterior); return URL.createObjectURL(foto); });
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) { setMensaje("Tu sesión no es válida. Vuelve a entrar."); return; }
-      const foto = await reducir(archivo);
       const r = await fetch(URL_LECTURA, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "image/jpeg" },
         body: foto,
       });
-      const cuerpo = await r.json();
-      if (!r.ok) { setMensaje(cuerpo.error ?? "No se pudo leer la caja. Escribe los datos a mano."); return; }
+      const cuerpo = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const codigo = cuerpo.codigo ? ` Código: ${cuerpo.codigo}.` : "";
+        const detalle = cuerpo.detalle ? ` Detalle: ${cuerpo.detalle}` : "";
+        setMensaje(`${cuerpo.error ?? "No se pudo leer la caja. Escribe los datos a mano."}${codigo}${detalle}`);
+        return;
+      }
       onLeido(cuerpo.datos as DatosLeidos);
       setMensaje("Revisa los datos antes de guardar. Lo que no se leyó quedó vacío.");
     } catch {
       setMensaje("No se pudo leer la caja. Escribe los datos a mano.");
     } finally {
       setOcupado(false);
-      e.target.value = "";
     }
   }
 
   return (
-    <div className="lectura">
-      <p><strong>Foto de la caja</strong>: muestra solo la caja, sin estudiantes. La foto no se guarda.</p>
-      <input type="file" accept="image/*" capture="environment" onChange={alElegir} disabled={ocupado} aria-label="Tomar o elegir foto de la caja" />
-      {mensaje && <p role="status">{mensaje}</p>}
-    </div>
+    <section className="lectura" aria-labelledby="titulo-lectura">
+      <h2 id="titulo-lectura" className="lectura-titulo">Foto de la caja</h2>
+      <p className="lectura-ayuda">Muestra solo la caja, sin estudiantes. La foto no se guarda.</p>
+      <div className="lectura-botones">
+        <label className="boton boton-grande">
+          <span aria-hidden="true">📷</span> Tomar foto de la caja
+          <input type="file" accept="image/*" capture="environment" onChange={alElegir} disabled={ocupado} className="oculto" />
+        </label>
+        <label className="boton boton-secundario">
+          Elegir de la galería
+          <input type="file" accept="image/*" onChange={alElegir} disabled={ocupado} className="oculto" />
+        </label>
+      </div>
+      {miniatura && <img src={miniatura} alt="Foto de la caja elegida" className="lectura-miniatura" />}
+      {mensaje && <p role="status" className="lectura-estado">{mensaje}</p>}
+    </section>
   );
 }

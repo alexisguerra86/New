@@ -24,13 +24,37 @@ async function lectura(request, env) {
 
   const foto = await request.arrayBuffer();
   if (foto.byteLength === 0 || foto.byteLength > MAX_BYTES) return json({ error: "La foto es demasiado grande. Intenta con otra." }, 413);
+  let salida;
   try {
-    const salida = await env.AI.run(MODELO, { prompt: PROMPT, image: [...new Uint8Array(foto)], max_tokens: 400 });
-    const limpio = limpiarRespuesta(salida?.response);
-    if (limpio.error) return json({ error: limpio.error }, 422);
-    return json(limpio, 200);
-  } catch {
-    return json({ error: "La lectura automática no está disponible ahora. Puedes registrar los datos a mano." }, 503);
+    salida = await env.AI.run(MODELO, { prompt: PROMPT, image: [...new Uint8Array(foto)], max_tokens: 400 });
+  } catch (e) {
+    return json({ error: "La lectura automática no está disponible ahora. Puedes registrar los datos a mano.", codigo: "IA-01", detalle: detalleError(e) }, 503);
+  }
+  const limpio = limpiarRespuesta(salida?.response);
+  if (limpio.error) return json({ error: limpio.error, codigo: "IA-02" }, 422);
+  return json(limpio, 200);
+}
+
+// Mensaje corto del error del modelo (sin datos de la foto ni del usuario).
+function detalleError(e) {
+  return String(e?.message ?? e ?? "").replace(/\s+/g, " ").slice(0, 160);
+}
+
+// Diagnóstico para el administrador: prueba la IA con un texto corto (sin foto).
+async function diagnostico(request, env) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "").trim();
+  if (!token) return json({ error: "Inicia sesión." }, 401);
+  const r = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/rol_actual`, {
+    method: "POST",
+    headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (!r.ok || (await r.json()) !== "administrador") return json({ error: "Solo administradores." }, 403);
+  try {
+    await env.AI.run(MODELO, { prompt: "Responde con la palabra OK.", max_tokens: 5 });
+    return json({ ok: true, mensaje: "La IA respondió. El problema no es la conexión." }, 200);
+  } catch (e) {
+    return json({ ok: false, codigo: "IA-DIAG", detalle: detalleError(e) }, 503);
   }
 }
 
@@ -38,6 +62,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/lectura" || url.pathname === "/api/lectura/") return lectura(request, env);
+    if (url.pathname === "/api/lectura/diagnostico" || url.pathname === "/api/lectura/diagnostico/") return diagnostico(request, env);
     return env.ASSETS.fetch(request);
   },
 };

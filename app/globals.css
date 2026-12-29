@@ -250,3 +250,15 @@ form.inline select { font: inherit; padding: .4rem .5rem; border-radius: 10px; b
   .top nav .pastilla { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
   .top nav .usuario { display: none; }
 }
+
+/* Lectura de la caja: botones grandes y miniatura */
+.lectura { display: grid; gap: .6rem; padding: 1rem; border-radius: 16px; background: #fff; border: 2px solid var(--morado, #4C1D95); }
+.lectura-titulo { margin: 0; font-size: 1.3rem; }
+.lectura-ayuda { margin: 0; }
+.lectura-botones { display: grid; gap: .6rem; }
+.lectura .boton { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.2rem; padding: .8rem 1rem; border-radius: 12px; font-size: 1.1rem; font-weight: 700; cursor: pointer; text-align: center; }
+.lectura .boton-grande { background: var(--morado, #4C1D95); color: #fff; }
+.lectura .boton-secundario { background: #EDE9FE; color: #1E1B4B; border: 2px solid var(--morado, #4C1D95); }
+.lectura .oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lectura-miniatura { width: 100%; max-width: 280px; border-radius: 12px; justify-self: center; }
+.lectura-estado { margin: 0; font-weight: 600; }
