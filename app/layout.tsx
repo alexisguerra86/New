@@ -5,7 +5,7 @@ import { usuarioActual, type Usuario } from "@/lib/sesion";
 import { NOMBRE_APP, MARCA } from "@/config/marca";
 
 export const metadata: Metadata = {
-  title: `${NOMBRE_APP} · ${MARCA}`,
+  title: `${NOMBRE_APP} de ${MARCA}`,
   description: "Gestión de ludotecas escolares",
 };
 
