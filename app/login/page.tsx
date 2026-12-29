@@ -1,30 +1,36 @@
-import Image from "next/image";
-import { iniciarSesion } from "@/acciones-sesion";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { useState, type FormEvent } from "react";
+import { CONFIGURADO, supabase } from "@/lib/api";
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default function Login() {
+  const [correo, setCorreo] = useState("");
+  const [clave, setClave] = useState("");
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function entrar(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setEnviando(true);
+    const { error: err } = await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave });
+    setEnviando(false);
+    // Mensaje genérico: no revelamos si falló el correo o la clave.
+    if (err) { setError("Correo o clave no válidos. Revisa y vuelve a intentar."); return; }
+    window.location.assign("/catalogo/");
+  }
+
   return (
-    <section style={{ maxWidth: 460, margin: "1.5rem auto", display: "grid", gap: "1.25rem" }}>
-      <div style={{ textAlign: "center" }}>
-        <Image src="/brand/dado.png" alt="" width={120} height={120} />
-        <h1>Hola, jugador</h1>
-        <p style={{ margin: 0 }}>Entra con el correo y la clave que te entregó la administración de la ludoteca.</p>
-      </div>
+    <section className="formulario" style={{ maxWidth: 420, margin: "2rem auto" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/dado.png" alt="" width={96} height={96} style={{ margin: "0 auto" }} />
+      <h1 style={{ textAlign: "center" }}>Entrar</h1>
+      {!CONFIGURADO && <p className="error" role="alert">Falta conectar la base de datos en la configuración de la publicación.</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <form action={iniciarSesion} className="formulario">
-        <div>
-          <label htmlFor="email">Correo</label>
-          <input id="email" name="email" type="email" autoComplete="username" required className="campo" />
-        </div>
-        <div>
-          <label htmlFor="clave">Clave</label>
-          <input id="clave" name="clave" type="password" autoComplete="current-password" required className="campo" />
-        </div>
-        <div>
-          <button className="btn" type="submit">Entrar</button>
-        </div>
+      <form onSubmit={entrar}>
+        <div><label htmlFor="correo">Correo</label><input id="correo" type="email" autoComplete="username" className="campo" value={correo} onChange={(e) => setCorreo(e.target.value)} required /></div>
+        <div><label htmlFor="clave">Clave</label><input id="clave" type="password" autoComplete="current-password" className="campo" value={clave} onChange={(e) => setClave(e.target.value)} required /></div>
+        <div><button className="btn" type="submit" disabled={enviando || !CONFIGURADO}>{enviando ? "Entrando…" : "Entrar"}</button></div>
       </form>
     </section>
   );

@@ -1,6 +1,6 @@
 
 type Props = {
-  accion: (f: FormData) => Promise<void>;
+  onGuardar: (valores: Record<string, string>) => void;
   valores?: Partial<{
     nombre: string; categoria: string; editorial: string; autores: string[];
     edad_min: number | null; edad_max: number | null; jugadores_min: number | null; jugadores_max: number | null;
@@ -14,9 +14,9 @@ const num = (n: number | null | undefined) => (n == null ? "" : String(n));
 const lista = (a: string[] | undefined) => (a ?? []).join(", ");
 
 // Formulario compartido para crear y editar juegos. Cada campo tiene etiqueta visible.
-export default function FormJuego({ accion, valores = {}, textoBoton }: Props) {
+export default function FormJuego({ onGuardar, valores = {}, textoBoton }: Props) {
   return (
-    <form action={accion} className="formulario">
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); onGuardar(Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>); }}>
       <div>
         <label htmlFor="nombre"><strong>Nombre del juego (obligatorio)</strong></label>
         <input id="nombre" name="nombre" required defaultValue={valores.nombre ?? ""} className="campo" />
