@@ -48,6 +48,7 @@ export default async function EditarJuego({
           tutorial_url: juego.tutorial_url ?? "",
           manual_url: juego.manual_url ?? "",
           observaciones_mediacion: juego.observaciones_mediacion ?? "",
+          foto_url: juego.foto_url ?? "",
         }}
       />
     </>

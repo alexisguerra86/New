@@ -8,7 +8,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <section style={{ maxWidth: 460, margin: "1.5rem auto", display: "grid", gap: "1.25rem" }}>
       <div style={{ textAlign: "center" }}>
-        <Image src="/brand/icono.jpg" alt="" width={120} height={120} style={{ borderRadius: 24 }} />
+        <Image src="/brand/dado.png" alt="" width={120} height={120} />
         <h1>Hola, jugador</h1>
         <p style={{ margin: 0 }}>Entra con el correo y la clave que te entregó la administración de la ludoteca.</p>
       </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { listarCategorias, listarJuegos, type ResumenJuego } from "@/lib/catalogo";
 import { exigirUsuario, PUEDE_EDITAR_CATALOGO } from "@/lib/sesion";
-import { claseCategoria, Icono, Puntos } from "@/components/ui";
+import { claseCategoria, FotoCaja, Icono, Puntos } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +38,7 @@ export default async function Catalogo({
     <>
       <section className="acciones-bar" aria-labelledby="titulo">
         <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginRight: "auto" }}>
-          <img src="/brand/icono.jpg" alt="" width={84} height={84} style={{ borderRadius: 18 }} />
+          <img src="/brand/dado.png" alt="" width={84} height={84} />
           <div>
             <h1 id="titulo">¿Qué jugamos hoy?</h1>
             <p style={{ margin: 0, color: "var(--gris)", fontWeight: 700 }}>
@@ -76,7 +76,7 @@ export default async function Catalogo({
 
       {juegos.length === 0 ? (
         <div className="aviso vacio" style={{ display: "block" }}>
-          <img src="/brand/icono.jpg" alt="" />
+          <img src="/brand/dado.png" alt="" />
           <p>
             No encontramos juegos{q ? ` para “${q}”` : ""}{categoria ? ` en ${categoria}` : ""}.
           </p>
@@ -87,6 +87,7 @@ export default async function Catalogo({
           {juegos.map((j) => (
             <li key={j.id} style={{ display: "flex" }}>
               <Link className="tarjeta" href={`/catalogo/${encodeURIComponent(j.codigo_interno)}`}>
+                <FotoCaja url={j.foto_url} nombre={j.nombre} />
                 <div className={`banda ${claseCategoria(j.categoria)}`}>
                   <span className="cat">{j.categoria ?? "Sin categoría"}</span>
                   <span className="codigo-chip">{j.codigo_interno}</span>

@@ -1,3 +1,17 @@
+// Foto de la caja. Si no hay foto, una ilustración simple con el dado mascota.
+export function FotoCaja({ url, nombre, grande }: { url: string | null; nombre: string; grande?: boolean }) {
+  if (url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={grande ? "foto-caja grande" : "foto-caja"} src={url} alt={`Caja de ${nombre}`} loading="lazy" />;
+  }
+  return (
+    <div className={grande ? "foto-caja grande sin-foto" : "foto-caja sin-foto"} role="img" aria-label={`Sin foto de la caja de ${nombre}`}>
+      <img src="/brand/dado.png" alt="" />
+      <span>Foto de la caja pendiente</span>
+    </div>
+  );
+}
+
 // Piezas visuales compartidas. Cada estado tiene punto de color, texto y forma: no depende solo del color.
 
 export function claseCategoria(categoria: string | null): string {

@@ -10,6 +10,7 @@ export type ResumenJuego = {
   jugadores_min: number | null;
   jugadores_max: number | null;
   duracion_min_minutos: number | null;
+  foto_url: string | null;
   total: number;
   disponibles: number;
   prestados: number;
@@ -69,7 +70,7 @@ export async function listarJuegos(uid: string | null, opciones: { texto?: strin
   return conUsuario(uid, async (q) => {
     const { rows } = await q.query<ResumenJuego>(
       `select j.id, j.codigo_interno, j.nombre, j.categoria, j.edad_min, j.edad_max,
-              j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, ${CONTEOS}
+              j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, j.foto_url, ${CONTEOS}
        from juegos j left join (${EJEMPLARES_EFECTIVOS}) x on x.juego_id = j.id
        ${where}
        group by j.id
@@ -98,7 +99,7 @@ async function detalleJuego(pool: { query: typeof import("pg").Pool.prototype.qu
     `select j.id, j.codigo_interno, j.nombre, j.categoria, j.edad_min, j.edad_max,
             j.jugadores_min, j.jugadores_max, j.duracion_min_minutos, j.editorial,
             j.autores, j.mecanicas, j.habilidades, j.descripcion, j.tutorial_url,
-            j.manual_url, j.observaciones_mediacion
+            j.manual_url, j.observaciones_mediacion, j.foto_url
      from juegos j where j.codigo_interno = $1`,
     [codigo],
   );

@@ -178,6 +178,19 @@ form.inline select { font: inherit; padding: .4rem .5rem; border-radius: 10px; b
 
 @media (max-width: 600px) {
   header.top .marca-grande { font-size: 1.3rem; }
+  header.top .logo { height: 48px !important; }
   .acciones-bar h1 { font-size: 1.7rem; }
   main { padding: 1rem .9rem 3rem; }
+}
+
+/* Foto de la caja: 4:3 en tarjetas; si no hay foto, una ilustración con el dado. */
+.foto-caja { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-bottom: 3px solid var(--noche); background: var(--crema); }
+.foto-caja.grande { aspect-ratio: auto; height: 240px; border-bottom: 0; border-left: 3px solid var(--noche); }
+.foto-caja.sin-foto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; background: repeating-linear-gradient(135deg, #f3efe6 0 14px, #faf7f2 14px 28px); color: var(--gris); font-weight: 700; font-size: .92rem; }
+.foto-caja.sin-foto img { width: 96px; height: 96px; object-fit: contain; }
+.foto-caja.sin-foto.grande img { width: 150px; height: 150px; }
+.ficha-cabecera .franja { grid-template-columns: 1fr auto; }
+.ficha-cabecera .franja > .foto-caja.grande { width: 220px; border-radius: 16px; border: 3px solid var(--noche); }
+@media (max-width: 640px) {
+  .ficha-cabecera .franja > .foto-caja.grande { display: none; }
 }

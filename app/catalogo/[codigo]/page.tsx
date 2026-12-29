@@ -4,7 +4,7 @@ import { agregarEjemplar, cambiarEstado } from "@/acciones";
 import { ESTADOS_MANUALES } from "@/lib/inventario";
 import { obtenerJuego } from "@/lib/catalogo";
 import { exigirUsuario, PUEDE_EDITAR_CATALOGO } from "@/lib/sesion";
-import { claseCategoria, ETIQUETA_ESTADO, Icono, Puntos } from "@/components/ui";
+import { claseCategoria, ETIQUETA_ESTADO, FotoCaja, Puntos } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +50,7 @@ export default async function FichaJuego({
               </p>
             )}
           </div>
-          <img className="mascota" src="/brand/icono.jpg" alt="" />
+          <FotoCaja url={juego.foto_url} nombre={juego.nombre} grande />
         </div>
 
         <div className="cuerpo">

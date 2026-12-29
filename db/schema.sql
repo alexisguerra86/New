@@ -46,6 +46,7 @@ create table juegos (
   tutorial_url text,
   manual_url text,
   observaciones_mediacion text,
+  foto_url text,                                            -- foto de la caja (https)
   created_at timestamptz not null default now()
 );
 

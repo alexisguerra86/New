@@ -19,6 +19,7 @@ export type DatosJuego = {
   tutorial_url: string | null;
   manual_url: string | null;
   observaciones_mediacion: string | null;
+  foto_url: string | null;
 };
 
 export type Resultado<T> = { ok: true; datos: T } | { ok: false; error: string };
@@ -69,7 +70,7 @@ export function parsearJuego(f: FormData): Resultado<DatosJuego> {
   if (jugMin.datos && jugMax.datos && jugMax.datos < jugMin.datos)
     return { ok: false, error: "El máximo de jugadores no puede ser menor que el mínimo." };
 
-  for (const k of ["tutorial_url", "manual_url"]) {
+  for (const k of ["tutorial_url", "manual_url", "foto_url"]) {
     const v = texto(f, k);
     if (v && !/^https:\/\/\S+$/.test(v)) return { ok: false, error: "Los enlaces deben empezar con https://" };
   }
@@ -92,6 +93,7 @@ export function parsearJuego(f: FormData): Resultado<DatosJuego> {
       tutorial_url: opcional(f, "tutorial_url"),
       manual_url: opcional(f, "manual_url"),
       observaciones_mediacion: opcional(f, "observaciones_mediacion"),
+      foto_url: opcional(f, "foto_url"),
     },
   };
 }
@@ -99,7 +101,7 @@ export function parsearJuego(f: FormData): Resultado<DatosJuego> {
 const COLUMNAS_JUEGO = [
   "nombre", "categoria", "editorial", "autores", "edad_min", "edad_max", "jugadores_min",
   "jugadores_max", "duracion_min_minutos", "mecanicas", "habilidades", "descripcion",
-  "tutorial_url", "manual_url", "observaciones_mediacion",
+  "tutorial_url", "manual_url", "observaciones_mediacion", "foto_url",
 ] as const;
 
 function valoresJuego(d: DatosJuego): unknown[] {

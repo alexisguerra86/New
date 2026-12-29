@@ -30,9 +30,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#contenido" className="skip">Saltar al contenido</a>
         <header className="top">
           <a href="/catalogo" className="marca" aria-label="Ludoteca Viva, inicio del catálogo">
-            <img className="logo" src="/brand/icono.jpg" alt="" width={56} height={56} />
+            <img className="logo" src="/brand/wordmark.png" alt="Semillero Lúdico" height={64} />
             <span className="marca-texto">
-              <span className="marca-chica">Semillero Lúdico</span>
               <span className="marca-grande">Ludoteca Viva</span>
             </span>
           </a>
