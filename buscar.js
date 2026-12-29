@@ -1,6 +1,6 @@
 // Búsqueda de datos de un juego en fuentes públicas. Solo devuelve lo que la fuente dice;
 // nada se inventa. Cada resultado trae su fuente y su enlace.
-const UA = "ALoJugar/1.0 (ludoteca escolar; uso administrativo)";
+const UA = "ALoJugar/1.0 (ludoteca escolar; uso administrativo)"; // identificación genérica, sin datos personales
 
 // Wikidata (CC0, sin clave). Propiedades verificadas: P1872 jugadores mínimo, P1873 máximo,
 // P2047 duración (unidad minutos u horas), P2899 edad mínima, P2339 BoardGameGeek, P287 diseñador,
@@ -10,16 +10,36 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const cantidad = (c) => { const n = Number(String(c?.amount ?? "").replace("+", "")); return Number.isInteger(n) && n > 0 ? n : null; };
 const reclamo = (claims, p) => (claims?.[p] ?? []).map((s) => s.mainsnak?.datavalue?.value).filter((v) => v != null);
 
+// Caché corta en memoria del Worker: evita repetir la misma búsqueda.
+const cache = new Map();
+const TTL_MS = 10 * 60 * 1000;
+
+// Error de límite de Wikidata: se avisa a la persona y no se reintenta de inmediato.
+export class LimiteWikidata extends Error {
+  constructor(espera) { super("Wikidata está ocupado. Intenta en unos minutos."); this.codigo = "WD-429"; this.espera = espera; }
+}
+
 export async function buscarWikidata(nombre) {
+  const clave = nombre.trim().toLowerCase();
+  const previa = cache.get(clave);
+  if (previa && Date.now() - previa.t < TTL_MS) return previa.v;
+  const v = await buscarWikidataReal(nombre);
+  cache.set(clave, { t: Date.now(), v });
+  return v;
+}
+
+async function buscarWikidataReal(nombre) {
   const u = new URL(WD);
   u.search = new URLSearchParams({ action: "wbsearchentities", search: nombre, language: "es", uselang: "es", type: "item", limit: "3", format: "json", origin: "*" }).toString();
   const r = await fetch(u, { headers: { "User-Agent": UA } });
+  if (r.status === 429) throw new LimiteWikidata(r.headers.get("Retry-After"));
   if (!r.ok) return [];
   const hallados = ((await r.json()).search ?? []).slice(0, 3);
   if (!hallados.length) return [];
   await esperar(1000);
   const ids = hallados.map((e) => e.id).join("|");
   const e = await fetch(`${WD}?action=wbgetentities&ids=${ids}&props=labels|claims&languages=es|en&format=json&origin=*`, { headers: { "User-Agent": UA } });
+  if (e.status === 429) throw new LimiteWikidata(e.headers.get("Retry-After"));
   if (!e.ok) return hallados.map((h) => ({ fuente: "Wikidata", url: `https://www.wikidata.org/wiki/${h.id}`, nombre: h.label ?? null, descripcion_fuente: h.description ?? null }));
   const entidades = (await e.json()).entities ?? {};
   // Etiquetas de diseñadores y editoriales (una sola petición extra).
@@ -31,6 +51,7 @@ export async function buscarWikidata(nombre) {
   if (refs.size) {
     await esperar(1000);
     const l = await fetch(`${WD}?action=wbgetentities&ids=${[...refs].slice(0, 40).join("|")}&props=labels&languages=es|en&format=json&origin=*`, { headers: { "User-Agent": UA } });
+    if (l.status === 429) throw new LimiteWikidata(l.headers.get("Retry-After"));
     if (l.ok) {
       const ents = (await l.json()).entities ?? {};
       etiquetas = Object.fromEntries(Object.entries(ents).map(([k, v]) => [k, v.labels?.es?.value ?? v.labels?.en?.value ?? null]));

@@ -1,7 +1,7 @@
 // Worker del sitio "¡A jugar!": sirve el sitio estático (out/) y la ruta POST /api/lectura.
 // La lectura de cajas exige sesión y rol administrador en Supabase; la foto no se guarda.
 import { limpiarRespuesta, MODELO, MAX_BYTES, PROMPT } from "./lectura.js";
-import { buscarWikidata, buscarBgg } from "./buscar.js";
+import { buscarWikidata, buscarBgg, LimiteWikidata } from "./buscar.js";
 
 const json = (cuerpo, estado) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -90,12 +90,13 @@ async function buscar(request, env) {
   const cuerpo = await request.json().catch(() => ({}));
   const nombre = String(cuerpo.nombre ?? "").trim().slice(0, 120);
   if (nombre.length < 3) return json({ error: "Escribe al menos 3 letras del nombre." }, 422);
-  try {
-    const [wd, bgg] = await Promise.all([buscarWikidata(nombre), buscarBgg(nombre, env.BGG_TOKEN).catch(() => [])]);
-    return json({ resultados: [...bgg, ...wd], bgg_activo: Boolean(env.BGG_TOKEN) }, 200);
-  } catch {
-    return json({ error: "No se pudo buscar ahora. Escribe los datos a mano.", codigo: "BUS-01" }, 503);
-  }
+  const [wd, bgg] = await Promise.allSettled([buscarWikidata(nombre), buscarBgg(nombre, env.BGG_TOKEN)]);
+  const resultados = [...(bgg.status === "fulfilled" ? bgg.value : []), ...(wd.status === "fulfilled" ? wd.value : [])];
+  const aviso = wd.status === "rejected" && wd.reason instanceof LimiteWikidata
+    ? { error: "Wikidata está ocupado. Intenta en unos minutos o escribe los datos a mano.", codigo: wd.reason.codigo, espera_segundos: Number(wd.reason.espera) || null }
+    : null;
+  if (!resultados.length && aviso) return json(aviso, 503);
+  return json({ resultados, bgg_activo: Boolean(env.BGG_TOKEN), ...(aviso ? { aviso } : {}) }, 200);
 }
 
 export default {

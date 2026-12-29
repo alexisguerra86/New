@@ -24,8 +24,9 @@ export default function BuscarDatos({ nombreInicial, onElegir }: { nombreInicial
         body: JSON.stringify({ nombre }),
       });
       const cuerpo = await r.json().catch(() => ({}));
-      if (!r.ok) { setMensaje(cuerpo.error ?? "No se pudo buscar."); return; }
+      if (!r.ok) { setMensaje(`${cuerpo.error ?? "No se pudo buscar."}${cuerpo.codigo ? ` Código: ${cuerpo.codigo}.` : ""}`); return; }
       setResultados(cuerpo.resultados as Resultado[]);
+      if (cuerpo.aviso) { setMensaje(cuerpo.aviso.error); return; }
       setMensaje(cuerpo.resultados.length ? "Elige el juego correcto. Los datos son sugeridos y se revisan antes de guardar." : "No encontramos nada con ese nombre.");
     } catch {
       setMensaje("No se pudo buscar ahora. Escribe los datos a mano.");
