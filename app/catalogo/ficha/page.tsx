@@ -75,7 +75,7 @@ function Ficha() {
             <h1>{juego.nombre}</h1>
             {juego.editorial && <p>Editorial: {juego.editorial}</p>}
             {juego.autores.length > 0 && <p>Autoría: {juego.autores.join(", ")}</p>}
-            {puedeEditar && <p><a className="btn btn-sec btn-chico" href={`/catalogo/editar/?codigo=${encodeURIComponent(juego.codigo_interno)}`}>Editar juego</a></p>}
+            {puedeEditar && <p><a className="btn btn-sec btn-chico" href={`/catalogo/editar/?codigo=${encodeURIComponent(juego.codigo_interno)}`}>Editar juego</a>{" "}<a className="btn btn-sec btn-chico" href={`/catalogo/editar/?codigo=${encodeURIComponent(juego.codigo_interno)}#completar`}>Completar datos</a></p>}
           </div>
         </div>
       </section>
