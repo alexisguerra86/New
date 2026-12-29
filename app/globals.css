@@ -1,0 +1,79 @@
+/* Paleta oficial de Semillero Lúdico (kit de marca, paleta_colores.css). */
+:root {
+  --sl-morado-arcano: #4c1d95;
+  --sl-naranja-chispa: #ff6b35;
+  --sl-verde-brote: #10b981;
+  --sl-amarillo-dado: #fbbf24;
+  --sl-azul-noche-dua: #1e1b4b;
+  --sl-crema-tablero: #faf7f2;
+  --sl-surface: #ffffff;
+  --sl-muted: #4b4870;
+  --sl-font-heading: 'Fredoka', 'Fredoka One', 'Baloo', sans-serif;
+  --sl-font-body: 'Nunito', 'Inter', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--sl-font-body);
+  color: var(--sl-azul-noche-dua);
+  background: var(--sl-crema-tablero);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+h1, h2, h3 { font-family: var(--sl-font-heading); color: var(--sl-morado-arcano); margin: 0 0 0.5rem; }
+a { color: var(--sl-morado-arcano); }
+:focus-visible { outline: 3px solid var(--sl-naranja-chispa); outline-offset: 2px; }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--sl-surface); padding: .5rem 1rem; }
+
+header.top {
+  background: var(--sl-morado-arcano);
+  color: #fff;
+  padding: 0.9rem 1.25rem;
+  display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;
+}
+header.top a { color: #fff; font-weight: 700; text-decoration: none; padding: .4rem .6rem; border-radius: 8px; }
+header.top a:hover { background: rgba(255,255,255,.12); }
+header.top .marca { font-family: var(--sl-font-heading); font-size: 1.3rem; margin-right: auto; }
+
+main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+
+.buscador { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
+.buscador input {
+  flex: 1 1 260px; font: inherit; padding: .75rem 1rem; border-radius: 10px;
+  border: 2px solid var(--sl-azul-noche-dua); background: #fff;
+}
+.btn {
+  font: inherit; font-weight: 700; padding: .75rem 1.25rem; border-radius: 10px; border: 0; cursor: pointer;
+  background: var(--sl-naranja-chispa); color: var(--sl-azul-noche-dua); text-decoration: none; display: inline-block;
+}
+.btn:hover { filter: brightness(.95); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.tarjeta {
+  background: var(--sl-surface); border: 2px solid var(--sl-azul-noche-dua); border-radius: 14px; padding: 1rem;
+  text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: .5rem;
+}
+.tarjeta:hover { border-color: var(--sl-morado-arcano); }
+.tarjeta .codigo { font-size: .85rem; color: var(--sl-muted); font-weight: 700; }
+.tarjeta h2 { font-size: 1.25rem; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chip {
+  font-size: .9rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px;
+  border: 2px solid var(--sl-azul-noche-dua); background: #fff;
+}
+.chip.ok { background: #e7f8f1; border-color: var(--sl-verde-brote); }
+.chip.prestado { background: #efeafc; border-color: var(--sl-morado-arcano); }
+.chip.mant { background: #fff6dc; border-color: var(--sl-amarillo-dado); }
+
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid #ddd9ea; vertical-align: top; }
+th { background: #f1ecfa; color: var(--sl-morado-arcano); }
+
+.ficha { background: #fff; border-radius: 14px; padding: 1.25rem; border: 2px solid var(--sl-azul-noche-dua); }
+.ficha dl { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; margin: 0; }
+.ficha dt { font-weight: 700; }
+.ficha dd { margin: 0; }
+.aviso { background: #fff6dc; border-left: 6px solid var(--sl-amarillo-dado); padding: .75rem 1rem; border-radius: 8px; }
