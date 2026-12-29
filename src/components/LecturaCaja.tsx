@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { supabase, CONFIGURADO } from "@/lib/api";
 
-const URL_LECTURA = process.env.NEXT_PUBLIC_LECTURA_URL ?? "";
+const URL_LECTURA = "/api/lectura";
 
 // Reduce la foto en el teléfono (lado máximo 1024 px, JPEG) antes de enviarla.
 async function reducir(archivo: File): Promise<Blob> {
@@ -27,7 +27,7 @@ export default function LecturaCaja({ onLeido }: { onLeido: (d: DatosLeidos) => 
   const [mensaje, setMensaje] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  if (!CONFIGURADO || !URL_LECTURA) {
+  if (!CONFIGURADO) {
     return <p className="aviso">La lectura automática no está activa. Escribe los datos a mano.</p>;
   }
 

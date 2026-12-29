@@ -1,0 +1,14 @@
+# Configuración de Cloudflare Pages para "¡A jugar!".
+# Proyecto: a-jugar-semillero. Sitio estático en out/ y la lectura de cajas en functions/api/lectura.js.
+name = "a-jugar-semillero"
+pages_build_output_dir = "out"
+compatibility_date = "2026-01-01"
+
+# Workers AI para la Function de lectura (plan gratuito, con cuota diaria).
+[ai]
+binding = "AI"
+
+# Variables públicas (la clave anon es pública; nunca poner claves secretas aquí).
+[vars]
+NEXT_PUBLIC_SUPABASE_URL = "https://yplhxmevxojifkiogcrg.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_aNu7kNnAj0l_3IZwoq4b6Q_l1ah9kAK"
